@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — an ASCII roguelike</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161c26; --panel2: #1b2331; --ink: #d7dee9;
+    --dim: #8494ab; --amber: #f0b429; --cyan: #5fd4d0; --red: #e05f5f;
+    --line: #2a3547;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+  body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  header { width: 1240px; max-width: 98vw; display: flex; justify-content: space-between;
+    align-items: baseline; padding: 10px 4px 6px; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: 1px; color: var(--amber); }
+  header .sub { color: var(--dim); font-size: 13px; }
+  main { width: 1240px; max-width: 98vw; display: flex; gap: 12px; align-items: flex-start; }
+  #stage { position: relative; background: #0a0e14; border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; }
+  #map { font-size: 20px; line-height: 1.08; letter-spacing: 0; white-space: pre;
+    user-select: none; }
+  #map span { display: inline-block; width: 12px; text-align: center; }
+  .t-rock { color: #39445a; } .t-floor { color: #77839a; } .t-grass { color: #5d8a5a; }
+  .t-pine { color: #43a05c; font-weight: 700; } .t-scree { color: #c2a15c; }
+  .t-ice { color: #a5dcf0; } .t-chasm { color: #5b4a7a; background: #17102a; }
+  .t-rubble { color: #a9765f; font-weight: 700; } .t-shrine { color: #ffd75e; font-weight: 700; }
+  .t-exit { color: var(--cyan); font-weight: 700; } .t-cache { color: #ffe08a; font-weight: 700; }
+  .t-cairn { color: #ffffff; font-weight: 700; } .t-brazier { color: #ff8c42; font-weight: 700; }
+  .memory { opacity: 0.4; }
+  .reg-alt { background: rgba(120,160,220,0.055); } .unseen { color: #131a26; }
+  .player { color: #0d1117; background: var(--amber); font-weight: 700; border-radius: 2px; }
+  .e-wolf { color: #e09a63; font-weight: 700; } .e-ibex { color: #f2ecd9; font-weight: 700; }
+  .e-raven { color: #b49ae0; font-weight: 700; } .e-hexer { color: #f06a8a; font-weight: 700; }
+  .e-sentinel { color: #c9d6e8; font-weight: 700; } .e-beast { color: #ff5252; font-weight: 700; }
+  .intent { background: #5a1f1f; border-radius: 2px; }
+  .telegraph { color: #ff6b6b; font-weight: 700; }
+  .stunned { opacity: 0.55; }
+  aside { width: 408px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+  .box h2 { font-size: 13px; margin: 0 0 6px; letter-spacing: 2px; color: var(--cyan); }
+  .box p { margin: 3px 0; font-size: 12.5px; line-height: 1.4; }
+  .dim { color: var(--dim); } .amber { color: var(--amber); } .red { color: var(--red); }
+  #banner { display: none; background: #3a2410; border: 1px solid var(--amber);
+    color: #ffd75e; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; }
+  .hpbar { height: 12px; background: #2a1518; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+  .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #c73e3e, #e07a4a); }
+  ul.gear, ul.threats { list-style: none; margin: 3px 0; padding: 0; font-size: 12.5px; line-height: 1.42; }
+  ul.gear .missing { color: var(--dim); }
+  #log { font-size: 12.5px; line-height: 1.42; }
+  #log div:last-child { color: #fff; }
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(8, 11, 17, 0.82); border-radius: 8px; text-align: center; padding: 24px; }
+  #overlay .card { max-width: 560px; }
+  #overlay h2 { color: var(--amber); font-size: 30px; margin: 6px 0; letter-spacing: 1px; }
+  #overlay pre { color: var(--dim); margin: 0; font-size: 15px; line-height: 1.25; }
+  #overlay p { font-size: 15px; line-height: 1.55; }
+  #overlay .keys { color: var(--cyan); }
+  footer { width: 1240px; max-width: 98vw; color: var(--dim); font-size: 13px;
+    padding: 8px 4px 14px; display: flex; justify-content: space-between; gap: 16px; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 3px; padding: 0 5px; color: var(--ink); font-family: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WHEN THE MOUNTAIN CALLS</h1>
+  <div class="sub">an original ASCII roguelike · nine regions · one @ · keyboard turns</div>
+</header>
+<main>
+  <section id="stage">
+    <div id="map" aria-label="The mountain pass, drawn in ASCII"></div>
+    <div id="overlay"><div class="card" id="overlay-card"></div></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<footer>
+  <div id="controls"></div>
+  <div>All art is ASCII drawn in code — no external assets. An original game.</div>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
